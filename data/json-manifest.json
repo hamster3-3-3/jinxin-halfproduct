@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T02:43:44.515Z",
+  "generatedAt": "2026-12-10T00:44:49.193Z",
   "parserHash": "b78685ceb2eaacd2c87009379183dcf916d317001e4261725f3eb30afbb8d0a5",
   "files": {
     "2025/08/【JFM指導】晉欣廠生產管理報表2025.08.XLSX": {
@@ -979,6 +979,28 @@
       "jsonBytes": 6204883,
       "summaryRows": 35,
       "detailRows": 11688,
+      "reasonRows": 0,
+      "top20Rows": 0
+    },
+    "2026/12/【JFM指導】晉欣廠生產管理報表2026.1201-1207.xlsx": {
+      "json": "../data-json/2026/12/【JFM指導】晉欣廠生產管理報表2026.1201-1207.json",
+      "kind": "jfm",
+      "sourceSha256": "6a26d8e6eca9be78daecd3f5bfcd014cec55854068e2242e26d95dd3bbe17646",
+      "sourceBytes": 729504,
+      "jsonBytes": 19607,
+      "summaryRows": 0,
+      "detailRows": 0,
+      "reasonRows": 7,
+      "top20Rows": 40
+    },
+    "2026/12/2026-1201-1207晉欣半成品報廢管理表.xlsx": {
+      "json": "../data-json/2026/12/2026-1201-1207晉欣半成品報廢管理表.json",
+      "kind": "waste",
+      "sourceSha256": "3bb15dffb14573b6b79f5274a2cd56e742becd9baa3adddf02603087bae932b1",
+      "sourceBytes": 3398879,
+      "jsonBytes": 1412338,
+      "summaryRows": 7,
+      "detailRows": 2671,
       "reasonRows": 0,
       "top20Rows": 0
     }
