@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T00:44:49.193Z",
+  "generatedAt": "2026-12-17T07:27:39.124Z",
   "parserHash": "b78685ceb2eaacd2c87009379183dcf916d317001e4261725f3eb30afbb8d0a5",
   "files": {
     "2025/08/【JFM指導】晉欣廠生產管理報表2025.08.XLSX": {
@@ -985,9 +985,20 @@
     "2026/12/【JFM指導】晉欣廠生產管理報表2026.1201-1207.xlsx": {
       "json": "../data-json/2026/12/【JFM指導】晉欣廠生產管理報表2026.1201-1207.json",
       "kind": "jfm",
-      "sourceSha256": "6a26d8e6eca9be78daecd3f5bfcd014cec55854068e2242e26d95dd3bbe17646",
-      "sourceBytes": 729504,
+      "sourceSha256": "12e8a86bc5ec039b408231a17dcb223c36c97e2fa99a04404d98f812f6ece132",
+      "sourceBytes": 729107,
       "jsonBytes": 19607,
+      "summaryRows": 0,
+      "detailRows": 0,
+      "reasonRows": 7,
+      "top20Rows": 40
+    },
+    "2026/12/【JFM指導】晉欣廠生產管理報表2026.1208-1214.xlsx": {
+      "json": "../data-json/2026/12/【JFM指導】晉欣廠生產管理報表2026.1208-1214.json",
+      "kind": "jfm",
+      "sourceSha256": "b7c7892369e808d22e964433329b08e0f3911af8acf375a95b7d5e814c05be85",
+      "sourceBytes": 768752,
+      "jsonBytes": 19810,
       "summaryRows": 0,
       "detailRows": 0,
       "reasonRows": 7,
