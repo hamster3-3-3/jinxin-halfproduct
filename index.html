@@ -587,7 +587,7 @@ function monthKeyFromISO(iso){
         <div id="kpiOverAmt" class="kpi-card-value mono mt-1">—</div>
 </div>
       <div id="kpiOverAmtBCard" class="card p-4 hidden">
-        <div id="kpiOverAmtBLabel" class="kpi-card-title">超用金額B(多展-報廢)</div>
+        <div id="kpiOverAmtBLabel" class="kpi-card-title">超用額</div>
         <div id="kpiOverAmtB" class="kpi-card-value mono mt-1">—</div>
 </div>
       <div class="card p-4">
@@ -618,7 +618,7 @@ function monthKeyFromISO(iso){
             <button class="seg-btn" type="button" data-kpi-single="scrapAmt">報廢額</button>
             <button class="seg-btn" type="button" data-kpi-single="scrapRate">報廢率</button>
             <button class="seg-btn" type="button" data-kpi-single="overuseAmt">超用金額(多展-報廢)</button>
-            <button class="seg-btn hidden" type="button" data-kpi-single="overuseAmtB">超用金額B(多展-報廢)</button>
+            <button class="seg-btn hidden" type="button" data-kpi-single="overuseAmtB">超用額</button>
             <button class="seg-btn" type="button" data-kpi-single="overuseRate">超用率</button>
           </div>
         </div>
@@ -813,7 +813,7 @@ function monthKeyFromISO(iso){
               <option value="scrapAmt">報廢金額（高→低）</option>
               <option value="scrapRate">報廢率（高→低）</option>
               <option value="overuseAmt">超用金額（高→低）</option>
-              <option value="overuseAmtB">超用金額B（高→低）</option>
+              <option value="overuseAmtB">超用額（高→低）</option>
               <option value="overuseRate">超用率（高→低）</option>
               <option value="refillQty">補單量（高→低）</option>
               <option value="refillRate">補單率（高→低）</option>
@@ -879,7 +879,7 @@ function monthKeyFromISO(iso){
                 <button class="seg-btn" type="button" data-item-single="scrapAmt">報廢金額</button>
                 <button class="seg-btn" type="button" data-item-single="scrapRate">報廢率</button>
                 <button class="seg-btn" type="button" data-item-single="overuseAmt">超用金額(多展-報廢)</button>
-                <button class="seg-btn hidden" type="button" data-item-single="overuseAmtB">超用金額B(多展-報廢)</button>
+                <button class="seg-btn hidden" type="button" data-item-single="overuseAmtB">超用額</button>
                 <button class="seg-btn" type="button" data-item-single="overuseRate">超用率</button>
                 <button class="seg-btn" type="button" data-item-single="refillQty">補單量</button>
                 <button class="seg-btn" type="button" data-item-single="refillRateNew">補單率</button>
@@ -3598,7 +3598,7 @@ function aggregateSeries(rows, metric, gran, start = null, end = null) {
   // - 金額類：bucket 內直接加總
   // - 比率/構成比：bucket 內以「加總後重算」（避免直接平均每日百分比）
   //   scrapRate = sum(scrapAmt)/sum(sales)
-  //   overuseRate = sum(overuseAmt)/sum(sales)
+  //   overuseRate = (sum(overuseAmt) - sum(scrapAmt))/sum(sales)
   //   topScrapShare = sum(topScrapAmt)/sum(scrapAmt)
   //   topOverShare  = sum(topOverAmt)/sum(overuseAmt)
   //   sharedShare   = sum(sharedAmt)/sum(scrapAmt)
@@ -3680,7 +3680,7 @@ function aggregateSeries(rows, metric, gran, start = null, end = null) {
       return (b.sales > 0) ? (b.scrapAmt / b.sales) : null;
     }
     if (metric === 'overuseRate') {
-      return (b.sales > 0) ? (b.overuseAmt / b.sales) : null;
+      return (b.sales > 0) ? ((b.overuseAmt - b.scrapAmt) / b.sales) : null;
     }
     if (metric === 'topScrapShare') {
       return (b.scrapAmt > 0) ? (b.topScrapAmt / b.scrapAmt) : null;
@@ -3806,17 +3806,17 @@ function shouldUsePostMayOveruseLayout(rows){
 }
 
 function getOveruseAmtLabel(rows){
-  return shouldUsePostMayOveruseLayout(rows) ? '超用金額A(多展)' : '超用金額(多展-報廢)';
+  return shouldUsePostMayOveruseLayout(rows) ? '多產額' : '超用金額(多展-報廢)';
 }
 function getOveruseAmtBLabel(){
-  return '超用金額B(多展-報廢)';
+  return '超用額';
 }
 function overuseAmtBValue(row){
   return (Number(row && row.overuseAmt) || 0) - (Number(row && row.scrapAmt) || 0);
 }
 function syncOveruseMetricLabels(rows){
   const usePostMay = shouldUsePostMayOveruseLayout(rows);
-  const aLabel = usePostMay ? '超用金額A(多展)' : '超用金額(多展-報廢)';
+  const aLabel = usePostMay ? '多產額' : '超用金額(多展-報廢)';
   document.querySelectorAll('button[data-kpi-single="overuseAmt"]').forEach(btn => { btn.textContent = aLabel; });
   document.querySelectorAll('button[data-item-single="overuseAmt"]').forEach(btn => { btn.textContent = aLabel; });
   document.querySelectorAll('button[data-kpi-single="overuseAmtB"], button[data-item-single="overuseAmtB"]').forEach(btn => {
@@ -3840,7 +3840,7 @@ function updateKPICards(srows) {
 
   // 以區間加總後重新計算「整段期間」的比率（避免直接加總每日百分比）
   const scrapRate = (Number.isFinite(totalSales) && totalSales > 0) ? (totalScrapAmt / totalSales) : NaN;
-  const overRate  = (Number.isFinite(totalSales) && totalSales > 0) ? (totalOverAmt  / totalSales) : NaN;
+  const overRate  = (Number.isFinite(totalSales) && totalSales > 0) ? (totalOverAmtB / totalSales) : NaN;
 
   $('kpiSales').textContent = fmtMoney(totalSales);
   $('kpiScrapAmt').textContent = fmtMoney(totalScrapAmt);
@@ -3851,7 +3851,7 @@ function updateKPICards(srows) {
   const overAmtLabel = $('kpiOverAmtLabel');
   const overAmtBCard = $('kpiOverAmtBCard');
   const overAmtB = $('kpiOverAmtB');
-  if (overAmtLabel) overAmtLabel.textContent = usePostMay ? '超用金額A(多展)' : '超用金額(多展-報廢)';
+  if (overAmtLabel) overAmtLabel.textContent = usePostMay ? '多產額' : '超用金額(多展-報廢)';
   if (overAmtBCard) overAmtBCard.classList.toggle('hidden', !usePostMay);
   if (overAmtB) overAmtB.textContent = fmtMoney(totalOverAmtB);
 
@@ -3894,7 +3894,14 @@ function destroyChart(key) {
 }
 
 
-function computeBounds(values, kind) {
+// 超用率只在畫面/分析層扣除報廢率，原始報表及 JSON 欄位保留原值。
+function netOveruseRate(grossRate, scrapRate) {
+  if (grossRate == null || scrapRate == null) return null;
+  const gross = Number(grossRate), scrap = Number(scrapRate);
+  return Number.isFinite(gross) && Number.isFinite(scrap) ? gross - scrap : null;
+}
+
+function computeBounds(values, kind, allowNegative = false) {
   const arr = (values || []).map(Number).filter(v => Number.isFinite(v));
   if (!arr.length) return null;
 
@@ -3911,7 +3918,7 @@ function computeBounds(values, kind) {
   }
 
   // clamp mins (do NOT clamp max for rate; 實際生產率可能 > 100%)
-  if (kind === 'amt' || kind === 'qty' || kind === 'rate') mn = Math.max(0, mn);
+  if (!allowNegative && (kind === 'amt' || kind === 'qty' || kind === 'rate')) mn = Math.max(0, mn);
 
   // ensure sane ordering
   if (mx <= mn) mx = mn + 1;
@@ -4046,7 +4053,7 @@ function renderKPIChart(srows, start, end) {
 
   const s = aggregateSeries(srows, metric, gran, start, end);
   const labels = s.labels;
-  const bounds = computeBounds(s.values, meta.kind);
+  const bounds = computeBounds(s.values, meta.kind, meta.label === '超用率');
 
   const unitText = meta.kind === 'rate' ? '%' : 'NT$';
   const fmtTick = (v) => {
@@ -4135,7 +4142,7 @@ function renderRightChart(srows, start, end) {
 
   const s = aggregateSeries(srows, metricKey, gran, start, end);
   const labels = s.labels;
-  const bounds = computeBounds(s.values, meta.kind);
+  const bounds = computeBounds(s.values, meta.kind, meta.label === '超用率');
 
   let dsLabel = title + (isShare ? '｜構成比' : '｜金額總計');
   if (state.rightMode === 'shared' && isShare) dsLabel = title + '｜構成比(KPI15%)';
@@ -4269,6 +4276,7 @@ function aggregateGroups(drows) {
     o.diffRate = o.order > 0 ? (o.diffQty / o.order) : null;
     o.scrapRate = o.order > 0 ? (o.scrapQty / o.order) : (o.scrapRateDenom > 0 ? (o.scrapRateNumer / o.scrapRateDenom) : null);
     o.overuseRate = o.order > 0 ? (o.overuseQty / o.order) : (o.overuseRateDenom > 0 ? (o.overuseRateNumer / o.overuseRateDenom) : null);
+    o.overuseNetRate = netOveruseRate(o.overuseRate, o.scrapRate);
     o.expandRate = o.hasNewDetail ? (o.order > 0 ? (o.expandQty / o.order) : (o.expandRateDenom > 0 ? (o.expandRateNumer / o.expandRateDenom) : null)) : null;
     o.actualRate = o.hasNewDetail ? (o.order > 0 ? (o.actualQty / o.order) : (o.actualRateDenom > 0 ? (o.actualRateNumer / o.actualRateDenom) : null)) : null;
     o.refillRateNew = o.hasNewDetail ? (o.order > 0 ? (o.refillQtyNew / o.order) : (o.refillRateDenom > 0 ? (o.refillRateNumer / o.refillRateDenom) : null)) : null;
@@ -4283,7 +4291,7 @@ function fmtGroupMetricValue(row, key){
   const isRate = state.groupQtyMode === 'rate';
   if (key === 'diff') return isRate ? (row.diffRate == null ? '—' : fmtPct(row.diffRate)) : fmtMoney(row.diffAmt);
   if (key === 'scrap') return isRate ? (row.scrapRate == null ? '—' : fmtPct(row.scrapRate)) : fmtMoney(row.scrapAmt);
-  if (key === 'overuse') return isRate ? (row.overuseRate == null ? '—' : fmtPct(row.overuseRate)) : fmtMoney(row.overuseAmt);
+  if (key === 'overuse') return isRate ? (row.overuseNetRate == null ? '—' : fmtPct(row.overuseNetRate)) : fmtMoney(row.overuseAmt);
   return '—';
 }
 
@@ -4316,41 +4324,41 @@ function getMayGroupColumns(sortValue){
   if (sort === 'overuseAmt' || sort === 'overuseAmtB' || sort === 'overuseRate') {
     return [
       { label:'超用數', field:'overuseQty', type:'qty' },
-      { label:'超用率', field:'overuseRate', type:'rate' },
-      { label:'超用金額A(多展)', field:'overuseAmtA', type:'money' },
-      { label:'超用金額B(多展-報廢)', field:'overuseAmtB', type:'money' }
+      { label:'超用率', field:'overuseNetRate', type:'rate' },
+      { label:'多產額', field:'overuseAmtA', type:'money' },
+      { label:'超用額', field:'overuseAmtB', type:'money' }
     ];
   }
   if (sort === 'expandRate') {
     return [
       { label:'生管展開量', field:'expandQty', type:'qty' },
       { label:'生管展開率', field:'expandRate', type:'rate' },
-      { label:'超用金額A(多展)', field:'overuseAmtA', type:'money' },
-      { label:'超用金額B(多展-報廢)', field:'overuseAmtB', type:'money' }
+      { label:'多產額', field:'overuseAmtA', type:'money' },
+      { label:'超用額', field:'overuseAmtB', type:'money' }
     ];
   }
   if (sort === 'actualRate') {
     return [
       { label:'生產實際產出量', field:'actualQty', type:'qty' },
       { label:'生產實際產出率', field:'actualRate', type:'rate' },
-      { label:'超用金額A(多展)', field:'overuseAmtA', type:'money' },
-      { label:'超用金額B(多展-報廢)', field:'overuseAmtB', type:'money' }
+      { label:'多產額', field:'overuseAmtA', type:'money' },
+      { label:'超用額', field:'overuseAmtB', type:'money' }
     ];
   }
   if (sort === 'refillQty' || sort === 'refillRate') {
     return [
       { label:'生產補單量', field:'refillQtyNew', type:'qty' },
       { label:'生產補單率', field:'refillRateNew', type:'rate' },
-      { label:'超用金額A(多展)', field:'overuseAmtA', type:'money' },
-      { label:'超用金額B(多展-報廢)', field:'overuseAmtB', type:'money' }
+      { label:'多產額', field:'overuseAmtA', type:'money' },
+      { label:'超用額', field:'overuseAmtB', type:'money' }
     ];
   }
   // prodRate = 總產出率
   return [
     { label:'總產出量', field:'output', type:'qty' },
     { label:'總產出率', field:'prodRate', type:'rate' },
-    { label:'超用金額A(多展)', field:'overuseAmtA', type:'money' },
-    { label:'超用金額B(多展-報廢)', field:'overuseAmtB', type:'money' }
+    { label:'多產額', field:'overuseAmtA', type:'money' },
+    { label:'超用額', field:'overuseAmtB', type:'money' }
   ];
 }
 
@@ -4419,7 +4427,7 @@ function syncMayGroupColumnsAndSort(){
 
 
     const overAOpt = sel.querySelector('option[value="overuseAmt"]');
-    if (overAOpt) overAOpt.textContent = isNew ? '超用金額A（高→低）' : '超用金額(多展-報廢)（高→低）';
+    if (overAOpt) overAOpt.textContent = isNew ? '多產額（高→低）' : '超用金額(多展-報廢)（高→低）';
     const overBOpt = sel.querySelector('option[value="overuseAmtB"]');
     if (overBOpt) {
       overBOpt.disabled = !isNew;
@@ -4503,7 +4511,7 @@ function applyGroupFilterAndRender(drows) {
   if (sort === 'scrapRate') filtered.sort(byNullable('scrapRate'));
   if (sort === 'overuseAmt') filtered.sort(by('overuseAmtA'));
   if (sort === 'overuseAmtB') filtered.sort(by('overuseAmtB'));
-  if (sort === 'overuseRate') filtered.sort(byNullable('overuseRate'));
+  if (sort === 'overuseRate') filtered.sort(byNullable('overuseNetRate'));
   if (sort === 'refillQty') filtered.sort(isNewLayout ? by('refillQtyNew') : by('refillQty'));
   if (sort === 'refillRate') filtered.sort(byNullable('refillRateNew'));
 
@@ -4630,7 +4638,7 @@ function fmtCompareMetric(prevVal, currVal, type){
 }
 
 function metricModeLabel(mode){ return mode === 'over' ? '超用' : '報廢'; }
-function metricRateKey(mode){ return mode === 'over' ? 'overuseRate' : 'scrapRate'; }
+function metricRateKey(mode){ return mode === 'over' ? 'overuseNetRate' : 'scrapRate'; }
 function metricAmtKey(mode){ return mode === 'over' ? 'overuseAmt' : 'scrapAmt'; }
 function metricQtyKey(mode){ return mode === 'over' ? 'overuseQty' : 'scrapQty'; }
 
@@ -4651,7 +4659,8 @@ function zeroLikeGroup(row){
     scrapRate: 0,
     overuseQty: 0,
     overuseAmt: 0,
-    overuseRate: 0
+    overuseRate: 0,
+    overuseNetRate: 0
   };
 }
 
@@ -4887,6 +4896,7 @@ function aggregateSelectedItemDaily(startISO, endISO){
     o.prodRate = o.outputRateDenom > 0 ? (o.outputRateNumer / o.outputRateDenom) : (o.order>0 ? (o.output / o.order) : null);
     o.scrapRate = o.scrapRateDenom > 0 ? (o.scrapRateNumer / o.scrapRateDenom) : (o.order>0 ? (o.scrapQty / o.order) : null);
     o.overuseRate = o.overuseRateDenom > 0 ? (o.overuseRateNumer / o.overuseRateDenom) : (o.order>0 ? (o.overuseQty / o.order) : null);
+    o.overuseNetRate = netOveruseRate(o.overuseRate, o.scrapRate);
     o.expandRate = o.expandRateDenom > 0 ? (o.expandRateNumer / o.expandRateDenom) : (o.order>0 ? (o.expandQty / o.order) : null);
     o.actualRate = o.actualRateDenom > 0 ? (o.actualRateNumer / o.actualRateDenom) : (o.order>0 ? (o.actualQty / o.order) : null);
     o.refillRateNew = o.refillRateDenom > 0 ? (o.refillRateNumer / o.refillRateDenom) : (o.order>0 ? (o.refillQtyNew / o.order) : null);
@@ -4975,6 +4985,7 @@ function renderSelectedItem() {
     o.prodRate = o.outputRateDenom > 0 ? (o.outputRateNumer / o.outputRateDenom) : (o.order>0 ? (o.output / o.order) : null);
     o.scrapRate = o.scrapRateDenom > 0 ? (o.scrapRateNumer / o.scrapRateDenom) : (o.order>0 ? (o.scrapQty / o.order) : null);
     o.overuseRate = o.overuseRateDenom > 0 ? (o.overuseRateNumer / o.overuseRateDenom) : (o.order>0 ? (o.overuseQty / o.order) : null);
+    o.overuseNetRate = netOveruseRate(o.overuseRate, o.scrapRate);
     o.expandRate = o.expandRateDenom > 0 ? (o.expandRateNumer / o.expandRateDenom) : (o.order>0 ? (o.expandQty / o.order) : null);
     o.actualRate = o.actualRateDenom > 0 ? (o.actualRateNumer / o.actualRateDenom) : (o.order>0 ? (o.actualQty / o.order) : null);
     o.refillRateNew = o.refillRateDenom > 0 ? (o.refillRateNumer / o.refillRateDenom) : (o.order>0 ? (o.refillQtyNew / o.order) : null);
@@ -5035,6 +5046,7 @@ function renderSelectedItem() {
     o.prodRate = o.outputRateDenom > 0 ? (o.outputRateNumer / o.outputRateDenom) : (o.order>0 ? (o.output / o.order) : null);
     o.scrapRate = o.scrapRateDenom > 0 ? (o.scrapRateNumer / o.scrapRateDenom) : (o.order>0 ? (o.scrapQty / o.order) : null);
     o.overuseRate = o.overuseRateDenom > 0 ? (o.overuseRateNumer / o.overuseRateDenom) : (o.order>0 ? (o.overuseQty / o.order) : null);
+    o.overuseNetRate = netOveruseRate(o.overuseRate, o.scrapRate);
     o.expandRate = o.expandRateDenom > 0 ? (o.expandRateNumer / o.expandRateDenom) : (o.order>0 ? (o.expandQty / o.order) : null);
     o.actualRate = o.actualRateDenom > 0 ? (o.actualRateNumer / o.actualRateDenom) : (o.order>0 ? (o.actualQty / o.order) : null);
     o.refillRateNew = o.refillRateDenom > 0 ? (o.refillRateNumer / o.refillRateDenom) : (o.order>0 ? (o.refillQtyNew / o.order) : null);
@@ -5155,7 +5167,7 @@ function renderItemChart(daily) {
       kind: 'rate',
       unitTitle: '%',
       get: (r) => {
-        const q = Number(r.overuseQty), o = Number(r.order);
+        const q = Number(r.overuseQty) - Number(r.scrapQty), o = Number(r.order);
         return (Number.isFinite(q) && Number.isFinite(o) && o > 0) ? (q / o) : null;
       },
       qtyField: 'overuseQty',
@@ -5252,7 +5264,7 @@ function renderItemChart(daily) {
       if (mm && mm.qtyField && mm.orderField) {
         addToBucket(key, d, label, mk, null, {
           kind: 'ratioToOrder',
-          qty: r[mm.qtyField],
+          qty: mk === 'overuseRate' ? Number(r.overuseQty) - Number(r.scrapQty) : r[mm.qtyField],
           order: r[mm.orderField]
         });
       } else {
@@ -5317,7 +5329,7 @@ function renderItemChart(daily) {
   const values = calcValues(metric, m);
   const orderValues = showOrderDemand ? calcValues('orderQty', orderMeta) : [];
 
-  const bounds = computeBounds(values, m.kind);
+  const bounds = computeBounds(values, m.kind, metric === 'overuseRate');
   const orderBounds = showOrderDemand ? computeBounds(orderValues, orderMeta.kind) : null;
 
   const datasets = [{
@@ -5416,8 +5428,8 @@ function buildDetailHeaderHTML(useNew, isRate){
       <th id="detailScrapQtyHeader" class="text-right">${expandMode ? (isRate ? '生產實際產出(%)' : '生產實際產出量(kg)') : (isRate ? '報廢率' : '報廢數(kg)')}</th>
       <th class="text-right">${expandMode ? (isRate ? '生產補單率(%)' : '生產補單量') : '報廢金額'}</th>
       <th id="detailOveruseQtyHeader" class="text-right" style="${expandMode ? 'display:none;' : ''}">${isRate ? '超用率' : '超用數(kg)'}</th>
-      <th class="text-right" style="${expandMode ? 'display:none;' : ''}">超用金額A(多展)</th>
-      <th class="text-right" style="${expandMode ? 'display:none;' : ''}">超用金額B(多展-報廢)</th>
+      <th class="text-right" style="${expandMode ? 'display:none;' : ''}">多產額</th>
+      <th class="text-right" style="${expandMode ? 'display:none;' : ''}">超用額</th>
       <th class="text-right" style="${expandMode ? '' : 'display:none;'}">${expandMode ? (isRate ? '總產出率(%)' : '總產出(kg)') : ''}</th>
       <th class="whitespace-nowrap">${expandMode ? '差異來自' : '超用來自'}</th>
     `;
@@ -5536,7 +5548,7 @@ function renderDetailTable(daily) {
         <td class="text-right mono">${fmtOutputQtyRate(r)}</td>
         <td class="text-right mono">${fmtQtyRateByOrder(r.scrapQty, r.order, r.scrapRate)}</td>
         <td class="text-right mono">${fmtMoney(r.scrapAmt)}</td>
-        <td class="text-right mono">${fmtQtyRateByOrder(r.overuseQty, r.order, r.overuseRate)}</td>
+        <td class="text-right mono">${(isRate ? fmtPct(netOveruseRate(r.overuseRate, r.scrapRate)) : fmtQtyRateByOrder(r.overuseQty, r.order, r.overuseRate))}</td>
         <td class="text-right mono">${fmtMoney(r.overuseAmt)}</td>
         <td class="text-right mono">${fmtMoney(overuseAmtBValue(r))}</td>
         <td class="mono whitespace-nowrap">${getOutputSourceLabel(r)}</td>
@@ -5555,7 +5567,7 @@ function renderDetailTable(daily) {
         <td class="text-right mono">${fmtMoney(r.diffAmt)}</td>
         <td class="text-right mono">${fmtQtyRateByOrder(r.scrapQty, r.order, r.scrapRate)}</td>
         <td class="text-right mono">${fmtMoney(r.scrapAmt)}</td>
-        <td class="text-right mono">${fmtQtyRateByOrder(r.overuseQty, r.order, r.overuseRate)}</td>
+        <td class="text-right mono">${(isRate ? fmtPct(netOveruseRate(r.overuseRate, r.scrapRate)) : fmtQtyRateByOrder(r.overuseQty, r.order, r.overuseRate))}</td>
         <td class="text-right mono">${fmtMoney(r.overuseAmt)}</td>
         <td class="text-right mono" style="display:none;"></td>
       `;
@@ -5572,7 +5584,7 @@ function exportSelectedCsv() {
   const header = useNew
     ? (expandMode
         ? ['日期','商品名','半成品名','單價','訂單需求', isRate ? '生管展開率(%)' : '生管展開量(kg)', isRate ? '生產實際產出(%)' : '生產實際產出量(kg)', isRate ? '生產補單率(%)' : '生產補單量', isRate ? '總產出率(%)' : '總產出(kg)', '差異來自']
-        : ['日期','商品名','半成品名','單價','訂單需求', isRate ? '總產出率' : '總產出(kg)', isRate ? '報廢率' : '報廢數(kg)','報廢金額', isRate ? '超用率' : '超用數(kg)','超用金額A(多展)','超用金額B(多展-報廢)','超用來自'])
+        : ['日期','商品名','半成品名','單價','訂單需求', isRate ? '總產出率' : '總產出(kg)', isRate ? '報廢率' : '報廢數(kg)','報廢金額', isRate ? '超用率' : '超用數(kg)','多產額','超用額','超用來自'])
     : ['日期','商品名','半成品名','訂單需求','實際產出','補單','單價','實際生產率', isRate ? '差異率' : '差異量','差異金額', isRate ? '報廢率' : '報廢量','報廢金額', isRate ? '超用率' : '超用量','超用金額(多展-報廢)'];
   const lines = [header.join(',')];
 
@@ -5622,7 +5634,7 @@ function exportSelectedCsv() {
         outputCsv(r),
         rateOrExplicit(r.scrapQty, r.order, r.scrapRate),
         r.scrapAmt ?? '',
-        rateOrExplicit(r.overuseQty, r.order, r.overuseRate),
+        (isRate ? (netOveruseRate(r.overuseRate, r.scrapRate)?.toFixed(6) ?? '') : rateOrExplicit(r.overuseQty, r.order, r.overuseRate)),
         r.overuseAmt ?? '',
         overuseAmtBValue(r),
         getOutputSourceLabel(r)
@@ -5641,7 +5653,7 @@ function exportSelectedCsv() {
         r.diffAmt ?? '',
         rateOrExplicit(r.scrapQty, r.order, r.scrapRate),
         r.scrapAmt ?? '',
-        rateOrExplicit(r.overuseQty, r.order, r.overuseRate),
+        (isRate ? (netOveruseRate(r.overuseRate, r.scrapRate)?.toFixed(6) ?? '') : rateOrExplicit(r.overuseQty, r.order, r.overuseRate)),
         r.overuseAmt ?? ''
       ].join(','));
     }
